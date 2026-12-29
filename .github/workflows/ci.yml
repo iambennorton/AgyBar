@@ -1,0 +1,33 @@
+name: Build & Package AgyBar
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test
+
+      - name: Package .dmg installer
+        if: hashFiles('scripts/bundle.sh') != ''
+        run: |
+          chmod +x scripts/bundle.sh
+          ./scripts/bundle.sh
+
+      - name: Upload AgyBar-macOS.dmg artifact
+        if: hashFiles('scripts/bundle.sh') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgyBar-macOS
+          path: AgyBar-macOS.dmg
+          if-no-files-found: error
