@@ -180,6 +180,12 @@ public struct QuotaBucket: Identifiable, Codable, Sendable, Equatable {
     }
 }
 
+/// Recognized model family used to render a brand glyph beside quota group headings.
+public enum ModelGroupBrand: String, Codable, Sendable, Equatable, Hashable {
+    case gemini
+    case claude
+}
+
 /// A logical model group containing one or more quota buckets.
 public struct QuotaGroup: Identifiable, Codable, Sendable, Equatable {
     public let id: String
@@ -194,6 +200,30 @@ public struct QuotaGroup: Identifiable, Codable, Sendable, Equatable {
 
     public var activeBuckets: [QuotaBucket] {
         buckets.filter { !$0.isDisabled }
+    }
+
+    /// Infers the model family brand from the group name, falling back to group/bucket identifiers.
+    public var brand: ModelGroupBrand? {
+        let normalizedName = name.lowercased()
+        if normalizedName.contains("gemini") {
+            return .gemini
+        }
+        if normalizedName.contains("claude")
+            || normalizedName.contains("third-party")
+            || normalizedName.contains("third party") {
+            return .claude
+        }
+
+        let identifiers = [id.lowercased()] + buckets.map { $0.id.lowercased() }
+        if identifiers.contains(where: { $0.contains("gemini") }) {
+            return .gemini
+        }
+        if identifiers.contains(where: {
+            $0.contains("claude") || $0 == "3p" || $0.hasPrefix("3p-") || $0.hasPrefix("3p_")
+        }) {
+            return .claude
+        }
+        return nil
     }
 }
 

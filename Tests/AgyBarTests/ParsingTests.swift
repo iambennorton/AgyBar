@@ -216,4 +216,55 @@ final class ParsingTests: XCTestCase {
         XCTAssertEqual(UsageFormatter.relativeAge(from: now.addingTimeInterval(-3 * 3600), to: now), "3h ago")
         XCTAssertEqual(UsageFormatter.relativeAge(from: now.addingTimeInterval(-2 * 86400), to: now), "2d ago")
     }
+
+    func testModelGroupBrandDetection() throws {
+        let gemini = QuotaGroup(id: "g1", name: "Gemini Models", buckets: [])
+        XCTAssertEqual(gemini.brand, .gemini)
+
+        let claudeLower = QuotaGroup(id: "c1", name: "Claude and GPT models", buckets: [])
+        XCTAssertEqual(claudeLower.brand, .claude)
+
+        let claudeTitle = QuotaGroup(id: "c2", name: "Claude and GPT Models", buckets: [])
+        XCTAssertEqual(claudeTitle.brand, .claude)
+
+        let data = try loadFixtureData()
+        let snapshot = try UsageParser.parse(data: data)
+        XCTAssertEqual(snapshot.groups[0].brand, .gemini)
+        XCTAssertEqual(snapshot.groups[1].brand, .claude)
+
+        let fallbackGemini = QuotaGroup(
+            id: "unknown-1",
+            name: "Unknown Group",
+            buckets: [QuotaBucket(id: "gemini-5h", window: .fiveHour, remainingFraction: 0.5)]
+        )
+        XCTAssertEqual(fallbackGemini.brand, .gemini)
+
+        let fallbackClaude = QuotaGroup(
+            id: "unknown-2",
+            name: "Unknown Group",
+            buckets: [QuotaBucket(id: "claude-weekly", window: .weekly, remainingFraction: 0.5)]
+        )
+        XCTAssertEqual(fallbackClaude.brand, .claude)
+
+        let fallbackThirdParty = QuotaGroup(
+            id: "unknown-3",
+            name: "Unknown Group",
+            buckets: [QuotaBucket(id: "3p-5h", window: .fiveHour, remainingFraction: 0.5)]
+        )
+        XCTAssertEqual(fallbackThirdParty.brand, .claude)
+
+        let experimental = QuotaGroup(
+            id: "exp-group",
+            name: "Experimental Models",
+            buckets: [QuotaBucket(id: "exp-5h", window: .fiveHour, remainingFraction: 0.5)]
+        )
+        XCTAssertNil(experimental.brand)
+
+        let gptOnly = QuotaGroup(
+            id: "gpt-group",
+            name: "GPT Models",
+            buckets: [QuotaBucket(id: "gpt-5h", window: .fiveHour, remainingFraction: 0.5)]
+        )
+        XCTAssertNil(gptOnly.brand)
+    }
 }

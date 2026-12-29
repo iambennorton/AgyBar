@@ -156,10 +156,7 @@ struct PopoverView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(activeGroups) { group in
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(group.name)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .textCase(.uppercase)
+                            groupHeader(for: group)
 
                             ForEach(group.activeBuckets) { bucket in
                                 bucketRow(bucket: bucket)
@@ -169,6 +166,20 @@ struct PopoverView: View {
                 }
             }
         }
+    }
+
+    private func groupHeader(for group: QuotaGroup) -> some View {
+        HStack(alignment: .center, spacing: 5) {
+            if let brand = group.brand {
+                ModelGroupGlyph(brand: brand)
+                    .frame(width: 12, height: 12)
+                    .accessibilityHidden(true)
+            }
+            Text(group.name)
+                .font(.caption.weight(.semibold))
+                .textCase(.uppercase)
+        }
+        .foregroundStyle(.secondary)
     }
 
     private func bucketRow(bucket: QuotaBucket) -> some View {
