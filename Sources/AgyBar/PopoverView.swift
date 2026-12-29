@@ -264,13 +264,24 @@ struct PopoverView: View {
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)
 
-            HStack {
-                Text("Launch at Login")
-                    .font(.caption)
-                Spacer()
-                Text("Wired in Phase 3")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle(
+                    "Launch at Login",
+                    isOn: Binding(
+                        get: { store.launchAtLogin },
+                        set: { store.setLaunchAtLogin($0) }
+                    )
+                )
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .font(.caption)
+
+                if let launchError = store.launchAtLoginError {
+                    Text(launchError)
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
 
             VStack(alignment: .leading, spacing: 4) {
